@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+
+<html>
+  <head>
+    <meta charset="UTF-8" />
+    <title>Payment Received</title>
+  </head>
+  <body style="margin:0; padding:0; background-color:#f4f6f8; font-family:Arial, Helvetica, sans-serif;">
+    <table width="100%" cellpadding="0" cellspacing="0" style="padding:20px 0;">
+      <tr>
+        <td align="center">
+          <table width="600" cellpadding="0" cellspacing="0" style="background:#ffffff; border-radius:6px; overflow:hidden; box-shadow:0 2px 6px rgba(0,0,0,0.05);">
+
+
+        <!-- Header -->
+        <tr>
+          <td style="background:#1f2937; padding:16px 24px;">
+            <h2 style="margin:0; color:#ffffff; font-size:18px;">
+              💳 Payment Received
+            </h2>
+          </td>
+        </tr>
+
+        <!-- Body -->
+        <tr>
+          <td style="padding:24px; color:#333333; font-size:14px; line-height:1.6;">
+            <p>Hello,</p>
+
+            <p>
+              This is to inform you that a <strong>patient payment has been successfully received</strong>
+              and applied to the bill.
+            </p>
+
+            <h3 style="margin-top:24px; font-size:15px; color:#111827;">Payment Details</h3>
+
+            <table width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;">
+              <tr>
+                <td width="40%" style="color:#6b7280;">Patient Name</td>
+                <td><strong>{{PATIENT_NAME}}</strong></td>
+              </tr>
+              <tr>
+                <td style="color:#6b7280;">Bill ID</td>
+                <td>{{BILL_ID}}</td>
+              </tr>
+              <tr>
+                <td style="color:#6b7280;">Amount Paid</td>
+                <td><strong>₹{{AMOUNT}}</strong></td>
+              </tr>
+              <tr>
+                <td style="color:#6b7280;">Payment Mode</td>
+                <td>{{PAYMENT_MODE}}</td>
+              </tr>
+              <tr>
+                <td style="color:#6b7280;">Transaction ID</td>
+                <td>{{PAYMENT_ID}}</td>
+              </tr>
+              <tr>
+                <td style="color:#6b7280;">Order ID</td>
+                <td>{{ORDER_ID}}</td>
+              </tr>
+              <tr>
+                <td style="color:#6b7280;">Payment Time</td>
+                <td>{{PAYMENT_TIME}}</td>
+              </tr>
+            </table>
+
+            <h3 style="margin-top:24px; font-size:15px; color:#111827;">Clinic Details</h3>
+
+            <table width="100%" cellpadding="6" cellspacing="0" style="border-collapse:collapse;">
+              <tr>
+                <td width="40%" style="color:#6b7280;">Clinic</td>
+                <td>{{CLINIC_NAME}}</td>
+              </tr>
+            </table>
+
+            <p style="margin-top:24px;">
+              You can view complete payment and bill details in the admin panel.
+            </p>
+
+            <p>
+              Regards,<br />
+              <strong>{{BREVO_ATIDI_NAME}}</strong><br />
+              <span style="color:#6b7280; font-size:12px;">Payments System</span>
+            </p>
+          </td>
+        </tr>
+
+        <!-- Footer -->
+        <tr>
+          <td style="background:#f9fafb; padding:12px 24px; text-align:center; font-size:11px; color:#6b7280;">
+            This is an automated notification. Please do not reply to this email.
+          </td>
+        </tr>
+
+      </table>
+    </td>
+  </tr>
+</table>
+
+  </body>
+</html>

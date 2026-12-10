@@ -1,0 +1,12 @@
+.env
+node_modules/
+.history/
+.qodo/ 
+chromium/
+.allfiles.txt
+load-test.js
+
+.env-old
+personal_sheet_sync/
+.synced_sheet_tasks.json
+
