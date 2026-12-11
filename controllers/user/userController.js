@@ -4433,6 +4433,61 @@ const changePassword = async (req, res, next) => {
     next(error);
   }
 };
+
+const changePasswordWithCurrentPassword = async (req, res, next) => {
+  const { current_password, new_password } = req.body || {};
+  const userId = req.user?.id;
+
+  if (
+    typeof current_password !== "string" ||
+    !current_password ||
+    typeof new_password !== "string" ||
+    !new_password.trim()
+  ) {
+    return res
+      .status(400)
+      .json({ success: false, message: "Current and new passwords are required." });
+  }
+  if (new_password.length < 6) {
+    return res
+      .status(400)
+      .json({ success: false, message: "New password must be at least 6 characters." });
+  }
+
+  try {
+    const [[user]] = await db.query(
+      `SELECT password FROM users
+       WHERE id = ? AND delete_status = 0 AND status = 0`,
+      [userId]
+    );
+
+    if (!user || !user.password) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Password is not set for this account." });
+    }
+    if (!(await bcrypt.compare(current_password, user.password))) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Current password is incorrect." });
+    }
+
+    const hashedPassword = await bcrypt.hash(new_password, 10);
+    await db.query(
+      `UPDATE users SET password = ?
+       WHERE id = ? AND delete_status = 0 AND status = 0`,
+      [hashedPassword, userId]
+    );
+
+    return res
+      .status(200)
+      .json({ success: true, message: "Password changed successfully." });
+  } catch (error) {
+    console.error("Error changing password:", error);
+    next(error);
+  }
+};
+
 const changePasswordBySuperAdmin = async (req, res, next) => {
   const { user_id, email, password } = req.body;
   if (Number(req.user?.role_id) !== 1) {
@@ -5753,6 +5808,7 @@ module.exports = {
   verifyemailandsendotp,
   verifyemailandotp,
   changePassword,
+  changePasswordWithCurrentPassword,
   changePasswordBySuperAdmin,
   sendNotificationn,
   insertFcmToken,

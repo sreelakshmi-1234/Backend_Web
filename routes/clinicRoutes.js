@@ -31,6 +31,7 @@ const {clinicScheduleslots,
   getclinicbreaklist,
   deleteclinicBreaks
 } = require('./../controllers/clinics/clinicSlotsController');
+const { getSlotAvailability } = require('../controllers/clinics/slotAvailabilityController');
 const {addOrUpdateClinic, 
     getAllClinics,
     deleteClinicImages,
@@ -91,6 +92,7 @@ router.post('/break/add', authMiddleware, addClinicBreakOrLeave);
 router.post('/breaks/list', authMiddleware, getuserbreakdatalist);
 router.post('/shedulelist',authMiddleware,getClinicsheduleslots);
 router.post('/getclinicslots',authMiddleware,getDoctorScheduleWithBreaks);
+router.post('/slot-availability', authMiddleware, getSlotAvailability);
 router.post('/shedule/list', authMiddleware, getclinicbreaklist);
 router.post('/break/delete',authMiddleware,deleteclinicBreaks);
 

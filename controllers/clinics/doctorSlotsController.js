@@ -1371,4 +1371,6 @@ module.exports = {
   getdoctorsheduleslots,
   doctorScheduleslots,
   getDoctorScheduleWithBreaks,
+  generateTimeSlots,
+  normalizeTimeTo24H,
 };

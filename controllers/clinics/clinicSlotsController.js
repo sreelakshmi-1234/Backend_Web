@@ -683,5 +683,6 @@ module.exports = {
   getDoctorScheduleWithBreaks,
   getclinicDurationSlots,
   updateclinicdurationslots,
-  getclinicbreaklist
+  getclinicbreaklist,
+  generateTimeSlots,
 };

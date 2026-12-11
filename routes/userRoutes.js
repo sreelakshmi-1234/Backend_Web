@@ -32,6 +32,7 @@ const {
     verifyemailandsendotp,
     verifyemailandotp,
     changePassword,
+    changePasswordWithCurrentPassword,
     changePasswordBySuperAdmin,
     sendNotificationn,
     insertFcmToken,
@@ -94,6 +95,7 @@ router.post('/verify/userdata',authMiddleware,verifyuserdata);
 router.post('/verifyemailandsendotp',verifyemailandsendotp);
 router.post('/verifyemailandotp',verifyemailandotp);
 router.post('/changepassword',changePassword);
+router.post('/change-password',authMiddleware,changePasswordWithCurrentPassword);
 router.post('/passwordreset',authMiddleware,changePasswordBySuperAdmin);
 router.post('/changepasswordbyuser',changePasswordByUser);
 
