@@ -1615,7 +1615,15 @@ const getAllMedicationsForUser = async (req, res, next) => {
 const getAllMedicationsForUserbyId = async (req, res,next) => {
   const authUser = req.user;
   const { appointment_id,treatment_id,bill_generated_status,created_at } = req.body;
-  if (!appointment_id || bill_generated_status===null || bill_generated_status===undefined  || !created_at || !treatment_id) {
+  if (
+    !appointment_id ||
+    bill_generated_status === null ||
+    bill_generated_status === undefined ||
+    !created_at ||
+    treatment_id === null ||
+    treatment_id === undefined ||
+    treatment_id === ""
+  ) {
     return res
       .status(400)
       .json({ success: false, message: "missing required feilds" });
@@ -1740,7 +1748,15 @@ const sendAllMedicationsForUserbyId = async (req, res, next) => {
 
   if (!appointment_id) return res.status(400).json({ success: false, message: "appointment_id required" });
   if (!email && action === "email") return res.status(400).json({ success: false, message: "email required" });
-  if (!appointment_id || bill_generated_status===null || bill_generated_status===undefined  || !created_at || !treatment_id) {
+  if (
+    !appointment_id ||
+    bill_generated_status === null ||
+    bill_generated_status === undefined ||
+    !created_at ||
+    treatment_id === null ||
+    treatment_id === undefined ||
+    treatment_id === ""
+  ) {
     return res
       .status(400)
       .json({ success: false, message: "missing required feilds" });
