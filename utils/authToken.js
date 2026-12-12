@@ -3,7 +3,12 @@ const crypto = require('crypto'); // for generating random tokens
 const db = require("../db");
 
 
-const generateAndStoreAuthToken = async ( user_id,role, branch_id = null) => {
+const generateAndStoreAuthToken = async (
+  user_id,
+  role,
+  branch_id = null,
+  storage = db
+) => {
   if (!user_id) {
     throw new Error('User ID is required.');
   }
@@ -41,7 +46,7 @@ const generateAndStoreAuthToken = async ( user_id,role, branch_id = null) => {
   // }
 
   // Insert token into auth table
-  await db.query(
+  await storage.query(
     `INSERT INTO auth (user_id, auth_token, status, created_at) VALUES (?, ?, 0, NOW())`,
     [user_id, auth_token]
   );

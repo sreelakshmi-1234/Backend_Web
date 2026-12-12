@@ -87,6 +87,7 @@ const {createCashfreeClinicAccountTable} = require('./models/cashfree/clinicAcco
 const {createCashFreeSettlementsTable} = require('./models/cashfree/createSettlementsModel');
 
 const userRoutes = require('./routes/userRoutes');
+const authRoutes = require('./routes/authRoutes');
 const appointmentRoutes = require('./routes/appointmentRoutes');
 const clinicRoutes = require('./routes/clinicRoutes');
 const medicationRoutes = require('./routes/medicationRoutes');
@@ -146,6 +147,7 @@ app.use('/uploads', express.static('uploads'));
 
 // Routes
 app.use('/api/user', userRoutes);
+app.use('/auth', authRoutes);
 app.use('/api/appointment',appointmentRoutes); 
 app.use('/api/clinic',clinicRoutes);
 app.use('/api/medication', medicationRoutes);

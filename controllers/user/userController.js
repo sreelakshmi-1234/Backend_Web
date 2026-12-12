@@ -32,6 +32,7 @@ const {
   sendTemplateEmail,
   sendSMS,
 } = require("../../utils/brevoService");
+const sendSmtpEmail = require("../../services/emailservice");
 function withTimeout(promise, ms = 6000) {
   return Promise.race([
     promise,
@@ -4434,57 +4435,212 @@ const changePassword = async (req, res, next) => {
   }
 };
 
+const getPasswordStatus = async (req, res, next) => {
+  try {
+    const [[user]] = await db.query(
+      `SELECT password IS NOT NULL AND password <> '' AS has_password
+       FROM users
+       WHERE id = ? AND delete_status = 0 AND status = 0`,
+      [req.user?.id]
+    );
+
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        code: "USER_NOT_FOUND",
+        message: "User not found.",
+      });
+    }
+
+    return res.status(200).json({
+      success: true,
+      hasPassword: Boolean(Number(user.has_password)),
+    });
+  } catch (error) {
+    console.error("Error checking password status:", error);
+    next(error);
+  }
+};
+
 const changePasswordWithCurrentPassword = async (req, res, next) => {
-  const { current_password, new_password } = req.body || {};
+  const body = req.body || {};
+  const rawCurrentPassword =
+    typeof body.currentPassword === "string"
+      ? body.currentPassword
+      : body.current_password;
+  const rawNewPassword =
+    typeof body.newPassword === "string" ? body.newPassword : body.new_password;
+  const currentPassword =
+    typeof rawCurrentPassword === "string"
+      ? rawCurrentPassword.trim()
+      : rawCurrentPassword;
+  const newPassword =
+    typeof rawNewPassword === "string"
+      ? rawNewPassword.trim()
+      : rawNewPassword;
   const userId = req.user?.id;
 
-  if (
-    typeof current_password !== "string" ||
-    !current_password ||
-    typeof new_password !== "string" ||
-    !new_password.trim()
-  ) {
-    return res
-      .status(400)
-      .json({ success: false, message: "Current and new passwords are required." });
-  }
-  if (new_password.length < 6) {
-    return res
-      .status(400)
-      .json({ success: false, message: "New password must be at least 6 characters." });
+  if (!userId) {
+    return res.status(401).json({
+      success: false,
+      code: "UNAUTHENTICATED",
+      message: "Please sign in again.",
+    });
   }
 
   try {
-    const [[user]] = await db.query(
-      `SELECT password FROM users
-       WHERE id = ? AND delete_status = 0 AND status = 0`,
+    const limit = await checkOtpRateLimit(
+      `password-change:${userId}`,
+      15 * 60,
+      5
+    );
+    if (!limit.allowed) {
+      res.setHeader("Retry-After", String(limit.retryAfterSeconds));
+      return res.status(429).json({
+        success: false,
+        code: "RATE_LIMITED",
+        message: "Too many password change attempts. Please try again later.",
+      });
+    }
+  } catch (error) {
+    console.error("Password change rate limit failed:", error);
+    return next(error);
+  }
+
+  if (
+    typeof currentPassword !== "string" ||
+    !currentPassword ||
+    typeof newPassword !== "string" ||
+    !newPassword.trim()
+  ) {
+    return res.status(400).json({
+      success: false,
+      code: "PASSWORDS_REQUIRED",
+      message: "Current and new passwords are required.",
+    });
+  }
+  if (
+    newPassword.length < 8 ||
+    !/[A-Z]/.test(newPassword) ||
+    !/[a-z]/.test(newPassword) ||
+    !/\d/.test(newPassword) ||
+    !/[^A-Za-z0-9]/.test(newPassword)
+  ) {
+    return res.status(400).json({
+      success: false,
+      code: "WEAK_PASSWORD",
+      message:
+        "Password must be at least 8 characters and include uppercase, lowercase, a number, and a special character.",
+    });
+  }
+
+  let connection;
+  try {
+    connection = await db.getConnection();
+    await connection.beginTransaction();
+
+    const [[user]] = await connection.query(
+      `SELECT password, role_id, email FROM users
+       WHERE id = ? AND delete_status = 0 AND status = 0
+       FOR UPDATE`,
       [userId]
     );
-
     if (!user || !user.password) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Password is not set for this account." });
+      await connection.rollback();
+      return res.status(user ? 409 : 404).json({
+        success: false,
+        code: user ? "PASSWORD_NOT_SET" : "USER_NOT_FOUND",
+        message: user
+          ? "A password is not set for this account."
+          : "User not found.",
+      });
     }
-    if (!(await bcrypt.compare(current_password, user.password))) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Current password is incorrect." });
+    if (!(await bcrypt.compare(currentPassword, user.password))) {
+      await connection.rollback();
+      return res.status(400).json({
+        success: false,
+        code: "CURRENT_PASSWORD_INCORRECT",
+        message: "Current password is incorrect.",
+      });
+    }
+    if (await bcrypt.compare(newPassword, user.password)) {
+      await connection.rollback();
+      return res.status(400).json({
+        success: false,
+        code: "PASSWORD_UNCHANGED",
+        message: "New password must be different from your current password.",
+      });
     }
 
-    const hashedPassword = await bcrypt.hash(new_password, 10);
-    await db.query(
+    const hashedPassword = await bcrypt.hash(newPassword, 10);
+    await connection.query(
       `UPDATE users SET password = ?
        WHERE id = ? AND delete_status = 0 AND status = 0`,
       [hashedPassword, userId]
     );
+    await connection.query(
+      `UPDATE auth SET status = 1 WHERE user_id = ? AND status = 0`,
+      [userId]
+    );
+    const authToken = await generateAndStoreAuthToken(
+      userId,
+      user.role_id,
+      req.user.branch_id,
+      connection
+    );
+    await connection.commit();
 
-    return res
-      .status(200)
-      .json({ success: true, message: "Password changed successfully." });
+    const registeredEmail =
+      typeof user.email === "string" ? user.email.trim() : "";
+    if (registeredEmail) {
+      try {
+        const emailResult = await withTimeout(
+          sendSmtpEmail(
+            registeredEmail,
+            "Your Atidi password was changed",
+            "Your password was changed successfully. If you did not make this change, reset your password and contact Atidi support immediately.",
+            "<p>Your password was changed successfully.</p><p>If you did not make this change, reset your password and contact Atidi support immediately.</p>"
+          ),
+          6000
+        );
+        if (emailResult?.response === "dev-skipped") {
+          console.warn(
+            "Password-change email skipped by configuration for user ID:",
+            userId
+          );
+        }
+      } catch (emailError) {
+        console.error(
+          "Password-change email failed for user ID:",
+          userId,
+          emailError.message
+        );
+      }
+    } else {
+      console.warn(
+        "Password-change email not sent; no registered email for user ID:",
+        userId
+      );
+    }
+
+    return res.status(200).json({
+      success: true,
+      message:
+        "Password changed successfully!!. Your password has been updated successfully..",
+      auth_token: authToken,
+    });
   } catch (error) {
+    if (connection) {
+      try {
+        await connection.rollback();
+      } catch (rollbackError) {
+        console.error("Password change rollback failed:", rollbackError);
+      }
+    }
     console.error("Error changing password:", error);
     next(error);
+  } finally {
+    if (connection) connection.release();
   }
 };
 
@@ -5809,6 +5965,7 @@ module.exports = {
   verifyemailandotp,
   changePassword,
   changePasswordWithCurrentPassword,
+  getPasswordStatus,
   changePasswordBySuperAdmin,
   sendNotificationn,
   insertFcmToken,

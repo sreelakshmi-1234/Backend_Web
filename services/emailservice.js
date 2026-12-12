@@ -6,12 +6,16 @@ const transporter = nodemailer.createTransport({
   service: 'gmail',
   auth: {
     user: process.env.EMAIL_USER,
-    pass: process.env.EMAIL_PASS,
+    pass: process.env.EMAIL_PASS?.replace(/\s+/g, ''),
   },
 });
 
 const sendEmail = async (to, subject, text, html = '') => {
-  if (process.env.ENABLE_NOTIFICATIONS === 'false' || process.env.ENABLE_EMAILS === 'false') {
+  const emailsDisabled =
+    process.env.ENABLE_EMAILS === 'false' ||
+    (process.env.ENABLE_EMAILS !== 'true' &&
+      process.env.ENABLE_NOTIFICATIONS === 'false');
+  if (emailsDisabled) {
     console.log(`[DEV] Nodemailer email sending skipped via .env to: ${to} (Subject: "${subject}")`);
     return { response: 'dev-skipped' };
   }
