@@ -3,6 +3,24 @@ const path = require("path");
 require("dotenv").config();
 const { configureUpload } = require("../../utils/imageUpload");
 const { formatLocalDate } = require("../../utils/timeChange");
+const reportDateFormatter = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Asia/Kolkata",
+  day: "2-digit",
+  month: "short",
+  year: "numeric",
+});
+const formatReportDateIST = (timestamp) => {
+  if (timestamp === null || timestamp === undefined) return "";
+  const date = new Date(Number(timestamp) * 1000);
+  if (Number.isNaN(date.getTime())) return "";
+
+  const parts = reportDateFormatter.formatToParts(date);
+  const part = (type) => parts.find((item) => item.type === type)?.value;
+  const day = part("day");
+  const month = part("month");
+  const year = part("year");
+  return day && month && year ? `${day}-${month}-${year}` : "";
+};
 const {
   singleImageUpload,
   multipleImagesUpload,
@@ -5081,7 +5099,8 @@ const getUserReports = async (req, res,next) => {
    const today = new Date();
 const istToday = new Date(today.toLocaleString("en-US", { timeZone: "Asia/Kolkata" }));
 const todayformat = istToday.toISOString().split("T")[0];
-    let reportsQuery = `SELECT u.*,a.appointment_id AS apt_id FROM user_reports u  LEFT JOIN appointments a ON a.id = u.appointment_id
+    let reportsQuery = `SELECT u.*,a.appointment_id AS apt_id, UNIX_TIMESTAMP(u.created_at) AS created_at_epoch
+       FROM user_reports u LEFT JOIN appointments a ON a.id = u.appointment_id
        WHERE u.delete_status = 0 AND u.user_id = ?`;
     let params = [user_id];
     if (appointment_id) {
@@ -5185,7 +5204,7 @@ const todayformat = istToday.toISOString().split("T")[0];
           file_path: report.file_path,
           delete_status: report.delete_status,
           visibility: report.visibility,
-          created_at: formatLocalDate(report.created_at),
+          created_at: formatReportDateIST(report.created_at_epoch),
           raw_created_at: report.created_at,
           can_delete: canDelete,
           is_today: isToday,

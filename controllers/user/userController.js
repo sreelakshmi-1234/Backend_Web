@@ -4597,9 +4597,15 @@ const changePasswordWithCurrentPassword = async (req, res, next) => {
         const emailResult = await withTimeout(
           sendSmtpEmail(
             registeredEmail,
-            "Your Atidi password was changed",
-            "Your password was changed successfully. If you did not make this change, reset your password and contact Atidi support immediately.",
-            "<p>Your password was changed successfully.</p><p>If you did not make this change, reset your password and contact Atidi support immediately.</p>"
+            "Your Atidi Password Has Been Changed Successfully",
+            "Your Atidi account password has been updated successfully.\n\nIf you did not make this change, please contact our support team immediately.\n\nNeed Help? Contact Us\nEmail: contact@atidinricare.com\nPhone: +91 90309 91859",
+            `<div style="font-family: Arial, sans-serif; line-height: 1.6; color: #333;">
+              <p>Your Atidi account password has been updated successfully.</p>
+              <p>If you did not make this change, please contact our support team immediately.</p>
+              <p><strong>Need Help? Contact Us</strong><br>
+              Email: <a href="mailto:contact@atidinricare.com">contact@atidinricare.com</a><br>
+              Phone: <a href="tel:+919030991859">+91 90309 91859</a></p>
+            </div>`
           ),
           6000
         );
